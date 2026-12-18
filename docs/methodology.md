@@ -27,8 +27,10 @@ per comparison. A bundle contrast alone cannot identify its individual effects.
 Each repeat orders tasks by SHA-256 of `seed|task|zero_based_repeat|task_id`.
 Within each task, arms start sorted by SHA-256 of `seed|arm|task_id|arm_id`.
 Rotate left by the zero-based repeat modulo arm count. Trial positions and
-reported repeats start at one. Each complete cycle balances positions. An
-incomplete cycle may leave position imbalance. Rotation does not balance all
+reported repeats start at one. With `a` arms and `q * a + r` repeats, where
+`0 <= r < a`, each position within a task sees `r` arms exactly `q + 1` times
+and every other arm `q` times. With fewer repeats than arms, each arm
+occupies a different position on every repeat. Rotation does not balance all
 carryover effects. The scheduler uses fresh requests and agents, no output cache
 and no cross-trial memory. The seed controls order only. Real inference can vary
 even under identical seeds and model settings.
