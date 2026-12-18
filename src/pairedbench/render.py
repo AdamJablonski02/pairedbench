@@ -70,8 +70,9 @@ def contrast(result: ComparisonResult, detailed: bool) -> list[str]:
                 f"  Category {group.category}  {effect(group.effect)}  "
                 f"({group.matched_tasks}/{group.tasks} tasks)"
             )
-        for row in result.tasks:
-            lines.append(f"    {row.task:<20} {effect(row.effect)}  {row.pairs} pairs")
+            for row in result.tasks:
+                if row.category == group.category:
+                    lines.append(f"    {row.task:<20} {effect(row.effect)}  {row.pairs} pairs")
     return lines
 
 

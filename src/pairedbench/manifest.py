@@ -40,11 +40,17 @@ class Runtime(Record):
     source_sha256: str
 
 
-def runtime() -> Runtime:
-    # Universal newlines keep an installed wheel and a CRLF checkout comparable.
+def source_digest(package: Path) -> str:
+    """Hash normalized source text by package-relative path, retaining flat v1 keys."""
     sources = {
-        path.name: path.read_text(encoding="utf-8") for path in Path(__file__).parent.glob("*.py")
+        path.relative_to(package).as_posix(): path.read_text(encoding="utf-8")
+        for path in package.rglob("*.py")
+        if path.is_file()
     }
+    return digest(canonical(sources))
+
+
+def runtime() -> Runtime:
     dependencies = (
         "pairedbench",
         "pydantic",
@@ -61,7 +67,7 @@ def runtime() -> Runtime:
         logical_cpus=cpu_count(),
         sqlite=sqlite3.sqlite_version,
         packages=tuple((name, version(name)) for name in dependencies),
-        source_sha256=digest(canonical(sources)),
+        source_sha256=source_digest(Path(__file__).parent),
     )
 
 

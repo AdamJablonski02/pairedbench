@@ -1,14 +1,15 @@
 import sqlite3
 from contextlib import closing
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
 
-from pairedbench import engine
+from pairedbench import engine, manifest
 from pairedbench.adapter import Request, Response
 from pairedbench.config import load_experiment
 from pairedbench.execution import execute
-from pairedbench.manifest import ExperimentManifest, runtime
+from pairedbench.manifest import ExperimentManifest, source_digest
 from pairedbench.results import ExecutionResult
 from pairedbench.schedule import Trial
 from pairedbench.storage import Journal, connect, create, load
@@ -72,13 +73,31 @@ def test_stale_writer_rejected_before_attempt(tmp_path: Path) -> None:
     assert load(path).results == (result,)
 
 
-def test_resume_rejects_drift(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_source_digest_preserves_flat_v1_encoding(tmp_path: Path) -> None:
+    (tmp_path / "z.py").write_bytes(b"z = 2\r\n")
+    (tmp_path / "a.py").write_bytes(b"a = 1\n")
+    (tmp_path / "notes.txt").write_bytes(b"ignored")
+    expected = sha256(b'{"a.py":"a = 1\\n","z.py":"z = 2\\n"}').hexdigest()
+    assert source_digest(tmp_path) == expected
+
+
+def test_resume_detects_nested_source_drift(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    package = tmp_path / "package"
+    nested = package / "agents" / "text" / "run.py"
+    nested.parent.mkdir(parents=True)
+    nested.write_bytes(b"v = 1\n")
+    (package / "run.py").write_bytes(b"v = 2\n")
+    monkeypatch.setattr(manifest, "__file__", str(package / "manifest.py"))
     path = tmp_path / "run.sqlite3"
-    create(path, ExperimentManifest.create(load_experiment()))
-    original = runtime()
-    monkeypatch.setattr(
-        engine, "runtime", lambda: original.model_copy(update={"source_sha256": "changed"})
-    )
+    original = ExperimentManifest.create(load_experiment())
+    expected = sha256(b'{"agents/text/run.py":"v = 1\\n","run.py":"v = 2\\n"}').hexdigest()
+    assert original.runtime.source_sha256 == expected
+    create(path, original)
+
+    nested.write_bytes(b"v = 3\n")
+    assert load(path).manifest == original
     with pytest.raises(ValueError, match="source changed"):
         engine.resume(path)
     assert not load(path).results

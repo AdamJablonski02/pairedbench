@@ -61,6 +61,13 @@ def test_console_entry_point(tmp_path: Path) -> None:
         "23 pairs",
     ):
         assert expected in text
+    # Check the first contrast. The next category heading ends the preceding task list.
+    first_contrast = text.split("vanilla -> forced", 1)[0]
+    identifiers, labels = first_contrast.split("Category identifier")[1].split("Category label")
+    for task in ("route-key", "opaque-id", "already-clean"):
+        assert task in identifiers and task not in labels
+    for task in ("column-label", "country-code", "worker-outage"):
+        assert task in labels and task not in identifiers
 
 
 def test_invalid_configuration_is_safe_and_actionable(

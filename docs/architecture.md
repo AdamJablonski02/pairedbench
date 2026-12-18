@@ -53,10 +53,16 @@ attempt lifecycle. Never add a shell adapter to this execution path.
   or destructive repair command.
 * The manifest records a UUID, UTC creation time, normalized experiment, SHA-256
   identities, scheduler ID, package versions, Python, SQLite, OS, machine
-  architecture and logical CPU count. The pure Python sources directly under
-  the package are hashed by filename and LF-normalized contents. The installed
-  code fingerprint works for an unpacked wheel without Git. Retain the exact
-  source revision or wheel separately. A digest cannot reconstruct missing code.
+  architecture and logical CPU count. The source fingerprint covers all
+  `*.py` files recursively under the installed package. It hashes a sorted
+  JSON map from package-relative paths (using `/`) to LF-normalized UTF-8
+  text. Keep the source revision or wheel separately for reproduction.
+* For the same flat sources the keys and digest match the original v1
+  algorithm. Older fingerprints omitted nested modules. V1 journals remain
+  readable, including completed runs from earlier engine revisions. As with
+  any source edit, this change alters the engine digest. To resume an older
+  partial run, restore its original package and runtime. There is no fallback
+  to a top-level-only comparison.
 * Configuration, policies and schedules are hashed as compact sorted-key JSON
   with ASCII escapes, including effective defaults. An intervention fingerprint
   covers its full definition. Mode, order and ablation are part of the experiment
