@@ -1,0 +1,100 @@
+# Synthetic development fixture. No code, agents or model requests are run.
+schema_version = "1"
+id = "text-cleanup"
+seed = 731
+repeats = 4
+budget_design = "equal"
+
+[agent]
+runtime = "synthetic-text"
+version = "1"
+
+[baseline]
+id = "vanilla"
+max_steps = 12
+
+[[interventions]]
+id = "fold"
+version = "1.0"
+category = "identifier"
+operations = ["lowercase"]
+
+[[interventions]]
+id = "compact"
+version = "1.0"
+category = "label"
+operations = ["collapse_spaces"]
+
+[[conditions]]
+id = "natural"
+max_steps = 12
+apply = [{ intervention = "fold", mode = "discoverable" }]
+
+[[conditions]]
+id = "forced"
+max_steps = 12
+apply = [{ intervention = "fold", mode = "explicit" }]
+
+[[conditions]]
+id = "combined"
+max_steps = 12
+apply = [
+  { intervention = "fold", mode = "discoverable" },
+  { intervention = "compact", mode = "explicit" },
+]
+
+[suite]
+id = "text"
+version = "1.0"
+provenance = "PairedBench synthetic development fixtures"
+license = "Apache-2.0"
+
+[[suite.tasks]]
+id = "route-key"
+version = "1"
+category = "identifier"
+instruction = "Trim route keys and convert letters to lowercase."
+cases = [
+  { value = "  Page-A ", expected = "page-a" },
+  { value = "home", expected = "home", kind = "regression" },
+]
+
+[[suite.tasks]]
+id = "opaque-id"
+version = "1"
+category = "identifier"
+instruction = "Trim opaque IDs without changing any characters inside them."
+cases = [
+  { value = "  AxZ-94 ", expected = "AxZ-94" },
+  { value = "qR", expected = "qR", kind = "regression" },
+]
+
+[[suite.tasks]]
+id = "already-clean"
+version = "1"
+category = "identifier"
+instruction = "Remove surrounding whitespace from these numeric identifiers."
+cases = [{ value = "  0012 ", expected = "0012" }]
+
+[[suite.tasks]]
+id = "column-label"
+version = "1"
+category = "label"
+instruction = "Trim column labels and replace runs of whitespace with one space."
+cases = [{ value = " Order   date  ", expected = "Order date" }]
+
+[[suite.tasks]]
+id = "country-code"
+version = "1"
+category = "label"
+instruction = "Trim country codes and convert them to uppercase."
+cases = [{ value = " gb ", expected = "GB" }]
+
+[[suite.tasks]]
+id = "worker-outage"
+version = "1"
+category = "label"
+instruction = "Trim the label while preserving its case."
+cases = [{ value = " Red  ", expected = "Red" }]
+# The synthetic environment cannot start on the second repeat, for every arm.
+offline_repeat = 2
